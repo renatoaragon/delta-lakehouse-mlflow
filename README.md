@@ -1,0 +1,70 @@
+# delta-lakehouse-mlflow
+
+A medallion lakehouse on **Delta Lake** with an **MLflow**-tracked churn model,
+over synthetic subscription-SaaS product-analytics data. It runs end to end on a
+laptop, with no cloud account.
+
+> Built in the open, one reviewed stage at a time. The data is synthetic; the
+> architecture is the same medallion plus MLflow pattern used on production
+> lakehouses.
+
+## The idea
+
+Raw product events answer no question on their own. The medallion pattern earns
+trust in stages: **bronze** keeps the raw truth, **silver** makes it clean and
+conformed, **gold** turns it into questions you can answer. On top of gold sits
+one honest ML use case, churn, tracked in MLflow so the model is reproducible,
+comparable and registerable, not a notebook that ran once.
+
+## Architecture
+
+```
+ event generator        Delta Lake (medallion)                 MLflow
+ ┌──────────────┐   ┌─────────┐  ┌─────────┐  ┌─────────┐   ┌──────────────┐
+ │ signups      │   │ bronze  │  │ silver  │  │ gold    │   │ experiments  │
+ │ logins       │──▶│ raw,    │─▶│ clean,  │─▶│ features│──▶│ + model      │
+ │ feature use  │   │ append  │  │ deduped │  │ + KPIs  │   │   registry   │
+ │ sub changes  │   │ only    │  │ typed   │  │         │   │ (churn)      │
+ └──────────────┘   └─────────┘  └─────────┘  └─────────┘   └──────────────┘
+```
+
+## Stack, and why
+
+- **Delta Lake**: ACID tables on plain files. Schema enforcement, time travel and
+  `MERGE`. The open table format behind the lakehouse.
+- **PySpark**: the transforms, written as pure `DataFrame -> DataFrame` stages.
+- **MLflow**: experiment tracking and a model registry, so the churn model is
+  reproducible and versioned instead of a one-off run.
+- **scikit-learn**: the churn classifier, trained on the gold feature table.
+
+## The layers
+
+- **Bronze**: raw events exactly as received, plus ingest metadata. Append only,
+  never edited. The audit floor you can always fall back to.
+- **Silver**: one row per real event, deduplicated and typed, with a conformed
+  view of users and subscriptions.
+- **Gold**: business tables. Activity and retention features per user, and the
+  headline KPIs (active users, churn rate, recurring revenue).
+- **ML**: a churn classifier over the gold features, logged to MLflow (params,
+  metrics, model) and promotable through the registry.
+
+## Roadmap (built in stages)
+
+- [ ] 1. Scaffold, synthetic event generator, bronze ingest, CI
+- [ ] 2. Silver: clean, deduplicate, conform
+- [ ] 3. Gold: features and KPI marts
+- [ ] 4. MLflow: churn model, tracking and registry
+- [ ] 5. End-to-end pipeline and write-up
+
+## Running locally
+
+Each stage lands with its own commands as it is built. You will need Python 3.11
+and a JDK (17 recommended) for Spark.
+
+```bash
+pip install -r requirements.txt
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
