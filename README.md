@@ -53,7 +53,7 @@ comparable and registerable, not a notebook that ran once.
 - [x] 1. Scaffold, synthetic event generator, bronze ingest, CI
 - [x] 2. Silver: clean, deduplicate, conform
 - [x] 3. Gold: features and KPI marts
-- [ ] 4. MLflow: churn model, tracking and registry
+- [x] 4. MLflow: churn model, tracking and registry
 - [ ] 5. End-to-end pipeline and write-up
 
 ## Running locally
@@ -99,6 +99,25 @@ Gold produces `user_features` (one row per user: activity, subscription state an
 a churn label, the table the ML stage trains on) and `kpis` (users, subscribers,
 churn rate, recurring revenue). It is a full recompute from silver, so the marts
 are always a pure function of the clean events.
+
+### Stage 4: train the churn model, tracked in MLflow
+
+```bash
+PYTHONPATH=src python -m lakehouse.churn_model --features lakehouse_data/gold/user_features
+mlflow ui   # then open http://localhost:5000 to compare runs
+```
+
+The model (a scikit-learn pipeline: scale numeric, one-hot categorical, random
+forest) trains on the subscriber rows of `user_features` and predicts churn. Each
+run logs its params, metrics (accuracy, precision, recall, F1, ROC AUC) and the
+fitted model to MLflow, so runs are reproducible and comparable. With a
+database-backed tracking store, the logged model is promotable through the model
+registry.
+
+On leakage, stated plainly: this is a demonstration. In production the features
+would be computed as of a cutoff before the churn event, so the model never sees
+the future. Here the pipeline stays simple; the point is the tracked, comparable,
+registerable modelling workflow.
 
 ## License
 

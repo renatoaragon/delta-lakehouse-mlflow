@@ -1,5 +1,10 @@
-# Lakehouse core. MLflow and scikit-learn arrive with the ML stage (roadmap 4),
-# so the early stages install fast.
+# Lakehouse core.
 pyspark==3.5.1
 delta-spark==3.2.0
+
+# ML stage (roadmap 4): churn model tracked in MLflow.
+mlflow==2.13.0
+scikit-learn==1.4.2
+pandas==2.2.2
+
 pytest==8.2.0
