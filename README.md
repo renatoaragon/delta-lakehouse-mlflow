@@ -51,7 +51,7 @@ comparable and registerable, not a notebook that ran once.
 ## Roadmap (built in stages)
 
 - [x] 1. Scaffold, synthetic event generator, bronze ingest, CI
-- [ ] 2. Silver: clean, deduplicate, conform
+- [x] 2. Silver: clean, deduplicate, conform
 - [ ] 3. Gold: features and KPI marts
 - [ ] 4. MLflow: churn model, tracking and registry
 - [ ] 5. End-to-end pipeline and write-up
@@ -77,6 +77,16 @@ PYTHONPATH=src python -m lakehouse.bronze --raw lakehouse_data/raw --bronze lake
 
 The first Spark run downloads the Delta jars automatically. Bronze keeps the raw
 columns untouched and adds `_ingested_at` and `_source_file`.
+
+### Stage 2: build the silver table
+
+```bash
+PYTHONPATH=src python -m lakehouse.silver --bronze lakehouse_data/bronze/events --silver lakehouse_data/silver/events
+```
+
+Silver types `event_time` to a timestamp, keeps only valid events, and
+deduplicates to one row per `event_id`. The write is an idempotent Delta `MERGE`,
+so rebuilding from the same bronze never double-counts.
 
 ## License
 
