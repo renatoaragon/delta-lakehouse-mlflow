@@ -50,7 +50,7 @@ comparable and registerable, not a notebook that ran once.
 
 ## Roadmap (built in stages)
 
-- [ ] 1. Scaffold, synthetic event generator, bronze ingest, CI
+- [x] 1. Scaffold, synthetic event generator, bronze ingest, CI
 - [ ] 2. Silver: clean, deduplicate, conform
 - [ ] 3. Gold: features and KPI marts
 - [ ] 4. MLflow: churn model, tracking and registry
@@ -64,6 +64,19 @@ and a JDK (17 recommended) for Spark.
 ```bash
 pip install -r requirements.txt
 ```
+
+### Stage 1: generate events and land the bronze table
+
+```bash
+# 1. Generate synthetic events (deterministic, seeded) as JSON lines.
+PYTHONPATH=src python -m lakehouse.generate --users 200 --days 60 --out lakehouse_data/raw/events.jsonl
+
+# 2. Ingest the raw events into the append-only bronze Delta table.
+PYTHONPATH=src python -m lakehouse.bronze --raw lakehouse_data/raw --bronze lakehouse_data/bronze/events
+```
+
+The first Spark run downloads the Delta jars automatically. Bronze keeps the raw
+columns untouched and adds `_ingested_at` and `_source_file`.
 
 ## License
 
