@@ -52,7 +52,7 @@ comparable and registerable, not a notebook that ran once.
 
 - [x] 1. Scaffold, synthetic event generator, bronze ingest, CI
 - [x] 2. Silver: clean, deduplicate, conform
-- [ ] 3. Gold: features and KPI marts
+- [x] 3. Gold: features and KPI marts
 - [ ] 4. MLflow: churn model, tracking and registry
 - [ ] 5. End-to-end pipeline and write-up
 
@@ -87,6 +87,18 @@ PYTHONPATH=src python -m lakehouse.silver --bronze lakehouse_data/bronze/events 
 Silver types `event_time` to a timestamp, keeps only valid events, and
 deduplicates to one row per `event_id`. The write is an idempotent Delta `MERGE`,
 so rebuilding from the same bronze never double-counts.
+
+### Stage 3: build the gold marts
+
+```bash
+PYTHONPATH=src python -m lakehouse.gold --silver lakehouse_data/silver/events \
+  --features lakehouse_data/gold/user_features --kpis lakehouse_data/gold/kpis
+```
+
+Gold produces `user_features` (one row per user: activity, subscription state and
+a churn label, the table the ML stage trains on) and `kpis` (users, subscribers,
+churn rate, recurring revenue). It is a full recompute from silver, so the marts
+are always a pure function of the clean events.
 
 ## License
 
