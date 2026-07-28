@@ -54,7 +54,7 @@ comparable and registerable, not a notebook that ran once.
 - [x] 2. Silver: clean, deduplicate, conform
 - [x] 3. Gold: features and KPI marts
 - [x] 4. MLflow: churn model, tracking and registry
-- [ ] 5. End-to-end pipeline and write-up
+- [x] 5. End-to-end pipeline and write-up
 
 ## Running locally
 
@@ -118,6 +118,36 @@ On leakage, stated plainly: this is a demonstration. In production the features
 would be computed as of a cutoff before the churn event, so the model never sees
 the future. Here the pipeline stays simple; the point is the tracked, comparable,
 registerable modelling workflow.
+
+### The whole thing in one command
+
+```bash
+PYTHONPATH=src python -m lakehouse.pipeline --users 200 --days 60
+```
+
+This generates events and runs bronze, silver, gold and the churn model in order,
+printing the row counts at each layer and the model's run. It is the medallion
+end to end, the shape you would put behind a scheduler.
+
+## Design notes
+
+The decisions this repo makes on purpose:
+
+- **Medallion, not one big transform.** Each layer has one job and can be rebuilt
+  from the layer below, so a bug in gold never means re-ingesting raw.
+- **Explicit schema at bronze.** A drifting or malformed source fails loudly
+  instead of being inferred differently from one run to the next.
+- **Idempotent silver.** The write is a Delta `MERGE` on `event_id`, so a re-run
+  never double-counts. That is the property that makes a pipeline safe to
+  schedule and safe to retry.
+- **Full-recompute gold.** The marts are a pure function of silver, so there is
+  nothing to reconcile and the numbers are always explainable.
+- **Tracked ML, not a one-off notebook.** Every model run is logged with its
+  params, metrics and the fitted model, so runs are comparable and the winner is
+  promotable through the registry.
+- **Honest about scope.** The data is synthetic and the churn model is a
+  demonstration (the leakage caveat is stated where it matters), so the repo
+  shows the engineering and the judgement, not a production predictor.
 
 ## License
 
