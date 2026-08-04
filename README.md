@@ -129,6 +129,27 @@ This generates events and runs bronze, silver, gold and the churn model in order
 printing the row counts at each layer and the model's run. It is the medallion
 end to end, the shape you would put behind a scheduler.
 
+## Design principles
+
+Tools are the most disposable part of data engineering. Delta Lake, PySpark,
+MLflow, the classifier itself, any of them could be replaced next year without
+changing what this project is. What lasts is the shape: a medallion that earns
+trust in stages, layers that are pure functions of the layer below, idempotent
+writes that are safe to schedule and retry, and modelling that is tracked instead
+of run once. An architecture with those properties outlives the stack that
+implements it, so the notes below are about decisions, not the libraries in the
+imports.
+
+That shape is not unique to this repo; it is how I build data platforms. The same
+medallion flow is what
+[airflow-retail-orchestration](https://github.com/renatoaragon/airflow-retail-orchestration)
+schedules end to end, and the ingestion patterns that land a clean bronze are the
+ones worked out in
+[spark-retail-etl](https://github.com/renatoaragon/spark-retail-etl) for batch and
+[kafka-retail-streaming](https://github.com/renatoaragon/kafka-retail-streaming)
+for streaming. This project is where those pieces meet: storage, transformation,
+and a tracked model on top.
+
 ## Design notes
 
 The decisions this repo makes on purpose:
